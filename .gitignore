@@ -1,0 +1,16 @@
+# Environments
+.venv/
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Data folders (Kita abaikan agar kuota Git tidak penuh)
+data/bronze/
+data/silver/
+
+# dbt
+dbt_pihps/target/
+dbt_pihps/dbt_packages/
+dbt_pihps/logs/

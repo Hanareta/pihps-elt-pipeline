@@ -1,0 +1,55 @@
+name: Daily PIHPS ELT Pipeline
+
+# Kapan robot ini menyala?
+on:
+  # 1. Otomatis menyala setiap jam 05:00 WIB (Jam 22:00 UTC hari sebelumnya)
+  schedule:
+    - cron: '0 22 * * *'
+  # 2. Bisa dinyalakan secara manual lewat tombol di GitHub
+  workflow_dispatch:
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest # Robot akan menggunakan OS Linux gratis dari GitHub
+
+    # Panggil kunci rahasia dari GitHub Secrets agar bisa dibaca oleh dbt & Python
+    env:
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_USER: ${{ secrets.DB_USER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+
+    steps:
+      # Langkah 1: Kloning kode Anda dari repository
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      # Langkah 2: Install 'uv' si manajer paket super cepat
+      - name: 🚀 Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      # Langkah 3: Setup Python 3.12
+      - name: 🐍 Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Langkah 4: Install semua library (Pandas, dbt, dll) dari pyproject.toml
+      - name: 📦 Install Dependencies
+        run: uv sync
+
+      # Langkah 5: Tarik data dari API BI dan kirim ke Supabase (Python)
+      # Catatan: Sesuaikan nama file ini dengan nama skrip utama harian Anda
+      - name: ⚙️ Run Python Extraction & Load
+        run: uv run python src/pipeline_silver/upsert_to_db.py
+
+      # Langkah 6: Jalankan Auditor Internal dbt (Cek Kualitas Data)
+      - name: 🕵️‍♂️ Run dbt Test (Data Quality Check)
+        run: uv run dbt test --project-dir ./dbt_pihps --profiles-dir ./dbt_pihps
+
+      # Langkah 7: Perbarui Data Mart dbt (Lapisan Gold)
+      - name: 🥇 Run dbt Models (Build Data Marts)
+        run: uv run dbt run --project-dir ./dbt_pihps --profiles-dir ./dbt_pihps
