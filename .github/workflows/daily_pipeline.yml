@@ -44,7 +44,7 @@ jobs:
       # Langkah 5: Tarik data dari API BI dan kirim ke Supabase (Python)
       # Catatan: Sesuaikan nama file ini dengan nama skrip utama harian Anda
       - name: ⚙️ Run Python Extraction & Load
-        run: uv run python src/pipeline_silver/upsert_to_db.py
+        run: uv run python src/pipeline_silver/daily_load.py
 
       # Langkah 6: Jalankan Auditor Internal dbt (Cek Kualitas Data)
       - name: 🕵️‍♂️ Run dbt Test (Data Quality Check)
