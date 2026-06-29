@@ -147,13 +147,14 @@ class PIHPSPipeline:
         # 2. Susun daftar nama kolom secara dinamis dari DataFrame
         columns = ", ".join(clean_df.columns)
 
-        # 3. Query Upsert: Pindahkan data dari Temp Table ke Tabel Fakta Utama.
-        # "ON CONFLICT (row_hash) DO NOTHING" adalah kunci keamanan kita. 
-        # Jika row_hash sudah ada, abaikan. Jika belum ada, masukkan.
+        # 3. True Upsert: Timpa data lama jika ada pembaruan harga
         upsert_query = text(f"""
             INSERT INTO fact_harga_harian ({columns})
             SELECT {columns} FROM {temp_table}
-            ON CONFLICT (row_hash) DO NOTHING;
+            ON CONFLICT (row_hash) DO UPDATE 
+            SET harga = EXCLUDED.harga,
+                is_holiday = EXCLUDED.is_holiday,
+                is_imputed = EXCLUDED.is_imputed;
         """)
 
         # 4. Eksekusi SQL secara Transaksional (Kunci dengan blok `begin`)
