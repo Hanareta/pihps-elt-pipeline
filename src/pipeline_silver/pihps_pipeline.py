@@ -11,6 +11,7 @@ import requests
 import pandera as pa
 import re
 import hashlib
+import holidays
 
 
 class PIHPSPipeline:
@@ -58,6 +59,7 @@ class PIHPSPipeline:
             response = response.json()
             raw_json = response["data"]
             return raw_json
+            
         except json.JSONDecodeError:
         # API BI kadang mengembalikan halaman HTML jika sedang gangguan / WAF aktif
             raise requests.exceptions.RequestException(f"Respon bukan JSON (Mungkin diblokir): {response.text[:100]}")
@@ -97,8 +99,11 @@ class PIHPSPipeline:
         df_melted['is_imputed'] = False
 
     # Jika harga "-", biasanya menandakan hari libur/akhir pekan (tidak ada survei)
-        holiday_mask = df_melted['harga'] == '-'
-        df_melted.loc[holiday_mask, 'is_holiday'] = True
+        id_holidays = holidays.Indonesia(years=df_melted['tanggal'].dt.year.unique())
+        df_melted['is_holiday'] = df_melted['tanggal'].dt.date.isin(id_holidays)
+
+        non_holiday_dash_mask = (df_melted['harga'] == '-') & (~df_melted['is_holiday'])
+        df_melted.loc[non_holiday_dash_mask, 'is_imputed'] = True
     
     # Jika harga benar-benar kosong (indikasi gangguan tarikan API)
         imputed_mask = df_melted['harga'].isna() | (df_melted['harga'] == '')

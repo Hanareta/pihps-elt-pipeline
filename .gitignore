@@ -6,9 +6,12 @@
 __pycache__/
 *.pyc
 
+main.py
+
+src
+notebooks
 # Data folders (Kita abaikan agar kuota Git tidak penuh)
-data/bronze/
-data/silver/
+data
 
 # dbt
 dbt_pihps/target/
